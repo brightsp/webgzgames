@@ -34,8 +34,16 @@ const emit = (n,v)=>{const l=listeners[n]; if(l) for(let i=0;i<l.length;i++) l[i
 /* ---------- Unity bridge (UniWebView) ---------- */
 function sendToUnity(msg){
   console.log('[Unity]',msg);
-  window.location.href='uniwebview://'+msg;
+  window.location.href='uniwebview://game-message?text='+encodeURIComponent(msg);
 }
+/* Unity -> page: your bridge calls one of these names */
+let hostPaused=false;
+function fromUnity(msg){
+  if(msg==='PauseWebAudio'){ hostPaused=true; if(audio) audio.suspend(); }
+  else if(msg==='ResumeWebAudio'){ hostPaused=false; if(audio) audio.resume(); }
+}
+window.ReceiveMessageFromHost=fromUnity;
+window.receiveMessageFromUnity=fromUnity;
 
 /* ---------- canvas ---------- */
 const cv = document.getElementById('game');
@@ -198,6 +206,7 @@ function blocked(r,col){
   return false;
 }
 function hop(dir){
+  if(hostPaused) return;
   if(state==='dead'||state==='complete') return;
   if(chick.t<1){ queued=dir; return; }
   state='play';
@@ -337,7 +346,7 @@ let sx=0, sy=0, down=false;
 addEventListener('pointerdown',e=>{
   sx=e.clientX; sy=e.clientY; down=true;
   if(!audio){ const A=window.AudioContext||window.webkitAudioContext; if(A) audio=new A(); }
-  else if(audio.state==='suspended') audio.resume();
+  else if(audio.state==='suspended' && !hostPaused) audio.resume();
 });
 addEventListener('pointerup',e=>{
   if(!down) return; down=false;
@@ -355,7 +364,8 @@ addEventListener('keydown',e=>{ const d=KEYS[e.key]; if(d&&!e.repeat){e.preventD
 let last=performance.now();
 function frame(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
-  update(dt); draw();
+  if(!hostPaused) update(dt);
+  draw();
   requestAnimationFrame(frame);
 }
 reset(); requestAnimationFrame(frame);
