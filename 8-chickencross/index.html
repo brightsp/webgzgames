@@ -52,7 +52,7 @@ const W=CFG.W, H=CFG.H;
 function resize(){
   const s=Math.min(innerWidth/W, innerHeight/H), dpr=Math.min(devicePixelRatio||1,3);
   cv.style.width=W*s+'px'; cv.style.height=H*s+'px';
-  const k=Math.min(1, s*dpr);
+  const k=Math.min(2/3, s*dpr);          // at most 720x1280 real pixels
   cv.width=Math.round(W*k); cv.height=Math.round(H*k);
   ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0);
 }
@@ -189,7 +189,7 @@ function addRow(){
 /* ---------- player ---------- */
 const colX=c=>W/2+(c-3)*CFG.COL;
 const chick={col:3,row:1,x:0,y:0,fx:0,fy:0,tx:0,ty:0,t:1,maxRow:1};
-let camY=0, camTarget=0, state='ready', deadT=0, queued=null;
+let adWait=0, camY=0, camTarget=0, state='ready', deadT=0, queued=null;
 
 function reset(){
   nextIndex=0; nextY=0; queueLeft=0; openCol=3; built=0;
@@ -237,11 +237,12 @@ function landed(){
 on('score',v=>{ score+=v; scoreText=String(score);
   if(score>best){best=score; try{localStorage.setItem('ccl-best',best);}catch(e){}}
   if(state==='play' && score>=CFG.levelRoads) emit('complete'); });
-on('complete',()=>{ state='complete'; deadT=0; queued=null; sendToUnity('levelcompleted'); });
-on('die',()=>{ state='dead'; deadT=0; queued=null; sendToUnity('levelcompleted'); });   // a crash also ends the level
+on('complete',()=>{ state='complete'; deadT=0; queued=null; adWait=0.9; });
+on('die',()=>{ state='dead'; deadT=0; queued=null; adWait=0.9; });   // a crash also ends the level
 
 /* ---------- update ---------- */
 function update(dt){
+  if(adWait>0){ adWait-=dt; if(adWait<=0) sendToUnity('levelcompleted'); }   // page shows first, then the ad
   const first=Math.max(0,nextIndex-N);
   for(let ri=first;ri<nextIndex;ri++){
     const r=row(ri);
@@ -332,7 +333,7 @@ function popup(){
   button(BTN.homeY,'HOME','#e8913a');
 }
 function popupTap(e){
-  if(deadT<0.5) return;                       // ignore accidental early taps
+  if(deadT<1.1) return;                       // ignore accidental early taps
   const r=cv.getBoundingClientRect();
   const x=(e.clientX-r.left)*W/r.width, y=(e.clientY-r.top)*H/r.height;
   if(x<BTN.x||x>BTN.x+BTN.w) return;

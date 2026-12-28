@@ -65,12 +65,16 @@ on('win',()=>[523,659,784,1046].forEach((f,i)=>beep(f,f,.25,'triangle',i*.12)));
 on('fail',()=>beep(300,80,.6,'sawtooth'));
 
 /* ================= canvas ================= */
-const cv=document.getElementById('game'), ctx=cv.getContext('2d',{alpha:false});
+const cv=document.getElementById('game'), screenCtx=cv.getContext('2d',{alpha:false});
+const back=document.createElement('canvas'), backCtx=back.getContext('2d',{alpha:false});
+let ctx=screenCtx, stale=true, settle=2;
 function resize(){
-  const s=Math.min(innerWidth/W,innerHeight/H), k=Math.min(1,s*(devicePixelRatio||1));
+  const s=Math.min(innerWidth/W,innerHeight/H), k=Math.min(2/3,s*(devicePixelRatio||1));   // at most 720x1280 real pixels
   cv.style.width=W*s+'px'; cv.style.height=H*s+'px';
   cv.width=Math.round(W*k); cv.height=Math.round(H*k);
-  ctx.setTransform(cv.width/W,0,0,cv.height/H,0,0); ctx.imageSmoothingQuality='high';
+  back.width=cv.width; back.height=cv.height;
+  screenCtx.setTransform(cv.width/W,0,0,cv.height/H,0,0); backCtx.setTransform(cv.width/W,0,0,cv.height/H,0,0);
+  stale=true;
 }
 addEventListener('resize',resize); resize();
 function canvas(w,h){const c=document.createElement('canvas');c.width=w;c.height=h;return c;}
@@ -257,14 +261,14 @@ function route(L,tr){ // the train may leave in either direction
 
 /* ================= game state ================= */
 let screen='load', L=null, taps=0, earned=0, timeLeft=0, timeText='', tapText='Taps 0', failWhy='', runners=null, endWait=0, shake=0;
-let ts=200, bx=0, by=0, buttons=[], clock=0;
+let adWait=0, ts=200, bx=0, by=0, buttons=[], clock=0;
 const sparks=Array.from({length:30},()=>({x:0,y:0,vx:0,vy:0,life:0})); let sparkAt=0;
 const stars=()=>taps<=Math.ceil(L.par*1.25)+2?3:taps<=L.par*2+5?2:1;
 const B={};
 function button(x,y,sprite,fn){buttons.push({x,y,w:sprite.width,h:sprite.height-14,s:sprite,fn});}
 
 function show(name){
-  screen=name; buttons=[];
+  screen=name; buttons=[]; stale=true;
   if(name==='menu'){
     button(250,1000,B.play,()=>startLevel(Math.min(save.unlocked,LEVELS)));
     button(190,1330,B.sound,toggleSound); button(455,1330,B.levels,()=>show('levels')); button(720,1330,B.home,goHome);
@@ -296,12 +300,13 @@ function startLevel(n){
 function go(){
   if(screen!=='play') return;
   runners=L.trains.map(tr=>({...route(L,tr),d:.5,seg:0,x:0,y:0,finished:false}));
-  screen='run'; buttons=[]; emit('go'); runners.forEach(place);
+  screen='run'; buttons=[]; stale=true; emit('go'); runners.forEach(place);
 }
 function tapTile(px,py){
   const x=Math.floor((px-bx)/ts), y=Math.floor((py-by)/ts);
   if(x<0||y<0||x>=L.w||y>=L.h) return;
   const t=L.tiles[y*L.w+x]; if(!t.mask) return;
+  stale=true;
   if(t.locked){shake=.25; emit('locked'); return;}
   t.mask=rotCW(t.mask); t.spin=-Math.PI/2; taps++; tapText='Taps '+taps; emit('tap');
 }
@@ -338,7 +343,7 @@ function burst(x,y){
 }
 function arrive(r){ // entered a new segment
   const t=L.tiles[r.path[r.seg].i];
-  if(t.stop>0&&!t.done){t.done=true; burst(r.x,r.y); emit('station');}
+  if(t.stop>0&&!t.done){t.done=true; stale=true; burst(r.x,r.y); emit('station');}
 }
 function finish(){
   const win=runners.every(r=>r.ok);
@@ -347,17 +352,18 @@ function finish(){
     save.unlocked=Math.max(save.unlocked,Math.min(LEVELS,L.num+1)); persist(); buildLevelButtons(); emit('win');
   } else failWhy=runners.find(r=>!r.ok).why;
   show(win?'win':'fail');
-  sendToUnity('levelcompleted');               // sent for both win and fail
+  adWait=.9;                                   // levelcompleted follows, for both win and fail
 }
 function update(dt){
   clock+=dt;
+  if(adWait>0){adWait-=dt; if(adWait<=0) sendToUnity('levelcompleted');}
   for(const p of sparks) if(p.life>0){p.life-=dt;p.vy+=600*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;}
   if(screen!=='play'&&screen!=='run') return;
   if(shake>0) shake-=dt;
   for(let i=0;i<L.tiles.length;i++){const t=L.tiles[i]; if(t.spin<0) t.spin=Math.min(0,t.spin+dt*14);}
   if(screen==='play'){
     if(L.time){const before=Math.ceil(timeLeft); timeLeft-=dt; const now=Math.max(0,Math.ceil(timeLeft));
-      if(now!==before||!timeText) timeText='Leaves in '+now+'s'; if(timeLeft<=0) go();}
+      if(now!==before||!timeText) stale=true, timeText='Leaves in '+now+'s'; if(timeLeft<=0) go();}
     return;
   }
   let all=true;
@@ -401,6 +407,8 @@ function drawBoard(){
         if(t.done) img('star',cx-ts*.28,cy+ts*.22,ts*.36,ts*.36); }
     }
   }
+}
+function drawMoving(){
   for(let k=0;k<L.trains.length;k++) drawTrain(k);
   for(let i=0;i<L.tiles.length;i++){
     const t=L.tiles[i], cx=bx+(t.x+.5)*ts, cy=by+(t.y+.5)*ts;
@@ -416,9 +424,9 @@ function drawBoard(){
 function banner(title){
   img('ribbon',540,400,1000,420); text(ctx,title,540,375,title.length>15?64:84,'#fff','#9c1f18');
 }
-function draw(){
-  if(screen==='load'){ctx.fillStyle='#c9945a';ctx.fillRect(0,0,W,H);text(ctx,'Loading...',540,960,60,'#fff');return;}
-  if(screen==='menu'){cover('bg_menu'); img('logo',540,520+Math.sin(clock*2)*8,900,720);}
+function paintBack(){ // everything that does not move
+  if(screen==='load'){ctx.fillStyle='#c9945a';ctx.fillRect(0,0,W,H);text(ctx,'Loading...',540,960,60,'#fff');}
+  else if(screen==='menu') cover('bg_menu');
   else if(screen==='levels'){cover('bg_game'); text(ctx,'LEVELS',540,135,90,'#fff','#6b3f1f');}
   else if(screen==='win'){
     cover('bg_menu'); banner(L.num===LEVELS?'All Levels Done!':'Level Complete!');
@@ -426,16 +434,35 @@ function draw(){
   } else if(screen==='fail'){
     cover('bg_menu'); banner('Level Failed'); text(ctx,failWhy,540,700,60,'#fff','#6b3f1f'); img('train',540,980,420,340);
   } else {
-    cover('bg_game');
-    ctx.save(); if(shake>0) ctx.translate(Math.sin(shake*90)*6,0); drawBoard(); ctx.restore();
+    cover('bg_game'); drawBoard();
     rr(ctx,370,60,340,104,52,'#5a3318'); text(ctx,L.levelLabel||(L.levelLabel='Level '+L.num),540,115,58,'#fff');
     rr(ctx,760,60,280,104,52,'rgba(90,51,24,.85)'); starRow(900,115,stars(),78,84);
     text(ctx,tapText,540,215,46,'#fff','#6b3f1f');
     if(timeText) text(ctx,timeText,540,275,46,timeLeft<15?'#ffd9d0':'#fff','#6b3f1f');
     if(L.num===1) text(ctx,'Tap tiles to turn the track, then GO',540,1640,46,'#fff','#6b3f1f');
     else if(L.ordered) text(ctx,'Visit the stations in number order',540,1640,46,'#fff','#6b3f1f');
-    if(screen==='pause'){ctx.fillStyle='rgba(50,25,5,.7)';ctx.fillRect(0,0,W,H);text(ctx,'PAUSED',540,590,110,'#fff','#6b3f1f');}
+    if(screen==='pause'){drawMoving(); ctx.fillStyle='rgba(50,25,5,.7)';ctx.fillRect(0,0,W,H);text(ctx,'PAUSED',540,590,110,'#fff','#6b3f1f');}
   }
+}
+function animating(){
+  if(screen==='menu'||screen==='run') return true;
+  for(let i=0;i<sparks.length;i++) if(sparks[i].life>0) return true;
+  if(screen!=='play') return false;
+  if(shake>0) return true;
+  for(let i=0;i<L.tiles.length;i++) if(L.tiles[i].spin<0) return true;
+  return false;
+}
+let wasSpinning=false;
+function draw(){
+  const moving=animating();
+  if(moving) settle=2; else if(!stale && settle<=0) return;       // nothing changed: skip the frame
+  if(!moving) settle--;
+  const spinning=screen==='play'&&(shake>0||L.tiles.some(t=>t.spin<0));
+  if(stale||spinning||wasSpinning){ ctx=backCtx; paintBack(); ctx=screenCtx; stale=false; settle=2; }
+  wasSpinning=spinning;
+  ctx.save(); ctx.setTransform(1,0,0,1,shake>0?Math.sin(shake*90)*4:0,0); ctx.drawImage(back,0,0); ctx.restore();
+  if(screen==='menu') img('logo',540,520+Math.sin(clock*2)*8,900,720);
+  if(screen==='play'||screen==='run') drawMoving();
   for(let i=0;i<buttons.length;i++){const b=buttons[i]; ctx.drawImage(b.s,b.x,b.y);}
   if(screen==='levels') for(let n=1;n<save.unlocked+1&&n<=LEVELS;n++){const s=save.stars[n]||0; if(!s) continue;
     const b=buttons[n]; for(let i=0;i<s;i++) img('star',b.x+b.w/2+(i-(s-1)/2)*36,b.y+b.h-14,36,36);}
@@ -447,7 +474,7 @@ function draw(){
 addEventListener('pointerdown',e=>{
   if(!audio){const A=window.AudioContext||window.webkitAudioContext; if(A) audio=new A();}
   else if(audio.state==='suspended'&&!hostPaused) audio.resume();
-  if(hostPaused) return;
+  if(hostPaused||adWait>0) return;
   const r=cv.getBoundingClientRect(), x=(e.clientX-r.left)*W/r.width, y=(e.clientY-r.top)*H/r.height;
   for(let i=0;i<buttons.length;i++){const b=buttons[i];
     if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){emit('tap'); b.fn(); return;}}
