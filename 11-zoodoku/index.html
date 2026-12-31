@@ -157,6 +157,10 @@ img{display:block;pointer-events:none}
 /* win sparkles */
 #confetti b{position:absolute;left:50%;top:26%;width:1.4rem;height:1.4rem;margin:-.7rem;opacity:0;will-change:transform,opacity;
   clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%)}
+.tools em.ad{background:#2fae0d;min-width:3.2rem;display:flex;align-items:center;justify-content:center}
+.tools em.ad svg{width:1.9rem;height:1.45rem;margin:0;fill:#fff}
+.tools{justify-content:center;gap:1.8rem}
+.tools .btn{width:15rem}
 </style>
 </head>
 <body>
@@ -206,9 +210,8 @@ img{display:block;pointer-events:none}
       <div id="boardWrap"><div id="board"></div><i id="hand"></i></div>
       <div id="tip" aria-live="polite"></div>
       <div class="tools">
-        <button class="btn purple" data-act="undo"><svg><use href="#i-undo"/></svg>Undo</button>
+        <button class="btn purple" data-act="undo"><svg><use href="#i-undo"/></svg>Undo<em id="undoN">3</em></button>
         <button class="btn orange" data-act="hint"><svg><use href="#i-bulb"/></svg>Hint<em id="hintN">3</em></button>
-        <button class="btn blue" data-act="random"><svg><use href="#i-rand"/></svg>Random</button>
       </div>
     </div>
   </section>
@@ -397,7 +400,7 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
   var HEARTS = 3, HINTS = 3, KEY = 'zoodoku.v1';
 
   /* ---------- saved progress ---------- */
-  var save = { level: 1, sound: true, vibrate: true, autoX: false, taught: false, run: null };
+  var save = { level: 1, sound: true, vibrate: true, autoX: false, taught: false, run: null, hints: 3, undos: 3 };
   try { var raw = JSON.parse(localStorage.getItem(KEY)); for (var k in raw) if (k in save) save[k] = raw[k]; } catch (e) {}
   var saveTimer = 0;
   function flush() { clearTimeout(saveTimer); saveTimer = 0; try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) {} }
@@ -476,19 +479,19 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
     drag = null; lastTap = null;
     var p = code.split('|'), n = Math.sqrt(p[0].length), i;
     G = { code: code, n: n, reg: p[0].split('').map(Number), sol: p[1].split('').map(Number), iq: p[2],
-      marks: [], hearts: HEARTS, hints: HINTS, hist: [], busy: false, t0: Date.now(), skin: [] };
+      marks: [], hearts: HEARTS, hist: [], busy: false, t0: Date.now(), skin: [] };
     for (i = 0; i < n * n; i++) G.marks.push(EMPTY);
     // Different animals per puzzle, picked from the puzzle itself so a reload shows the same ones.
     var h = 7; for (i = 0; i < p[0].length; i++) h = (h * 31 + p[0].charCodeAt(i)) >>> 0;
     var bag = [0, 1, 2, 3, 4, 5, 6, 7, 8];
     if (n > 5) for (i = 8; i > 0; i--) { h = (h * 1103515245 + 12345) >>> 0; var j = (h >>> 8) % (i + 1), t = bag[i]; bag[i] = bag[j]; bag[j] = t; }
     G.skin = bag.slice(0, n);
-    if (old && old.code === code && old.marks.length === n * n && old.hearts > 0) { G.marks = old.marks; G.hearts = old.hearts; G.hints = old.hints; }
+    if (old && old.code === code && old.marks.length === n * n && old.hearts > 0) { G.marks = old.marks; G.hearts = old.hearts; }
     token++; build(); show('game'); layout();
     if (count() === n) return finish();
     teach();
   }
-  function keep() { save.run = { code: G.code, marks: G.marks, hearts: G.hearts, hints: G.hints }; persist(); }
+  function keep() { if (G.done || G.over) return; save.run = { code: G.code, marks: G.marks, hearts: G.hearts }; persist(); }
   function count() { return G.marks.filter(function (m) { return m === ANIMAL; }).length; }
   function placed() { var o = []; G.marks.forEach(function (m, i) { if (m === ANIMAL) o.push(i); }); return o; }
   function pos(a) { return (a % 3) * 50 + '% ' + ((a / 3) | 0) * 50 + '%'; }
@@ -520,8 +523,23 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
     var t = $('tray').children, h = $('hearts').children;
     for (i = 0; i < G.n; i++) { t[i].className = found[i] ? 'a' : 's'; t[i].style.backgroundPosition = pos(G.skin[i]); }
     for (i = 0; i < HEARTS; i++) h[i].className = i < G.hearts ? '' : 'off';
-    $('hintN').textContent = G.hints;
+    badges();
   }
+  var VIDEO = '<svg viewBox="0 0 60 46"><path d="M9 4h24q7 0 7 7v24q0 7-7 7H9q-7 0-7-7V11q0-7 7-7zM42 18 58 8v30L42 28z"/></svg>';
+  var REWARD_HINTS = 'ShowRewardAd_HintsZooFun', REWARD_UNDOS = 'ShowRewardAd_UndoZooFun', REWARD_COUNT = 3; // exact, case sensitive
+  function badge(id, left) {
+    var e = $(id), ad = left <= 0;
+    e.className = ad ? 'ad' : '';
+    if (ad) e.innerHTML = VIDEO; else e.textContent = left;
+  }
+  function badges() { badge('hintN', save.hints); badge('undoN', save.undos); }
+  /* Unity calls one of these after the video has been watched */
+  window.OnRewardGranted = function (msg) {
+    var key = msg === REWARD_HINTS ? 'hints' : msg === REWARD_UNDOS ? 'undos' : '';
+    if (!key) return;
+    save[key] += REWARD_COUNT; flush(); badges(); sfx('place'); tip('You got ' + REWARD_COUNT + ' ' + key + '!');
+  };
+  window.ReceiveMessageFromHost = function (msg) { window.OnRewardGranted(String(msg).replace(/_success$/, '')); };
   var tipTimer = 0;
   function tip(text, stay) {
     clearTimeout(tipTimer); var t = $('tip');
@@ -598,17 +616,18 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
 
   function undo() {
     settle(); lastTap = null;
+    if (save.undos <= 0) { send(REWARD_UNDOS); return; }
     var b, i, changed = false;
     while (!changed && (b = G.hist.pop()))
       for (i = b.length - 1; i >= 0; i--) if (G.marks[b[i][0]] !== WRONG) { G.marks[b[i][0]] = b[i][1]; paint(b[i][0]); changed = true; }
-    if (!changed) return tip('Nothing to undo.');
-    hud(); keep(); sfx('cross'); teach();
+    if (!changed) return tip('Nothing to undo.'); // costs nothing
+    save.undos--; persist(); hud(); keep(); sfx('cross'); teach();
   }
   function next() { return E.logicSolve(G.n, G.reg, placed(), true).steps[0]; }
   function hint() {
-    if (G.hints <= 0) { tip('No hints left on this level.'); return; }
+    if (save.hints <= 0) { send(REWARD_HINTS); return; }
     var s = next(); if (!s) return;
-    G.hints--; put(s.cell); hud(); keep();
+    save.hints--; persist(); put(s.cell); hud(); keep();
     if (!G.busy) {
       var n = G.n, color = NAMES[G.skin[G.reg[s.cell]]];
       tip(!s.easy ? 'By elimination, the ' + color + ' animal goes here.' :
@@ -617,14 +636,6 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
       cells[s.cell].className = 'a glow';
     }
   }
-  function random() {
-    var go = function () {
-      var list = DATA.pool[G.n], c; do c = list[Math.floor(Math.random() * list.length)]; while (c === G.code);
-      save.run = null; load(c); keep();
-    };
-    if (count() || G.hearts < HEARTS) ask('New puzzle?', 'You will get a different board and lose your progress on this one.', 'New one', go); else go();
-  }
-
   /* ---------- first-level coach ---------- */
   function teach(last) {
     var h = $('hand'); h.className = '';
@@ -741,7 +752,7 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
   var ACT = {
     play: start, next: start, retry: function () { load(G.code); },
     home: function () { if (G && G.ending) return; settle(); token++; $('hand').className = ''; if (G) G.busy = true; flush(); show('home'); },
-    settings: settings, close: close, undo: undo, hint: hint, random: random,
+    settings: settings, close: close, undo: undo, hint: hint,
     exit: function () { flush(); send(MSG.close); }
   };
   document.addEventListener('pointerdown', wakeAudio);
@@ -749,7 +760,7 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
   document.addEventListener('click', function (e) {
     var b = e.target.closest ? e.target.closest('[data-act]') : null; if (!b) return;
     var a = b.getAttribute('data-act');
-    if ((a === 'undo' || a === 'hint' || a === 'random') && G.busy) return;
+    if ((a === 'undo' || a === 'hint') && G.busy) return;
     sfx('click'); ACT[a]();
   });
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
@@ -766,7 +777,7 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
     setBanner: setBanner, // banner height in dp; 0 when there is no ad
     pause: function () { sleep(true); }, resume: function () { sleep(false); },
     mute: function (on) { muted = !!on; },
-    addHints: function (n) { if (G && !G.done && !G.over) { G.hints += n | 0; hud(); keep(); } },
+    addHints: function (n) { save.hints += n | 0; flush(); badges(); },
     // Android back button. Asks before leaving from the home screen.
     back: function () { if (!$('modal').hidden) close(); else if (screen === 'home') ACT.exit(); else ACT.home(); return screen; }
   };
