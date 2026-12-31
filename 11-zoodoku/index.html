@@ -144,6 +144,19 @@ img{display:block;pointer-events:none}
 @keyframes cheer{40%{transform:translateY(-14%) scale(1.080)}}
 @keyframes glow{to{transform:scale(1.150)}}
 @keyframes shake{20%,60%{transform:translateX(-12%)}40%,80%{transform:translateX(12%)}}
+
+/* banner space: backgrounds stay full screen, buttons and icons sit above it */
+:root{--ad:70px}
+.play{bottom:calc(var(--ad) + env(safe-area-inset-bottom))}
+.foot{bottom:calc(var(--ad) + 1.2rem + env(safe-area-inset-bottom))}
+#home .col{top:calc(50% - var(--ad) / 2)}
+.card{top:calc(50% - var(--ad) / 2)}
+#modal{padding-bottom:var(--ad)}
+/* wrong tile: red cross on a white disc, visible on every tile colour */
+.cell i.w::before{content:"\00d7";display:block;width:1.05em;height:1.05em;line-height:.95em;text-align:center;border-radius:50%;background:#fff;color:#e3162f;text-shadow:none;opacity:1;font-weight:700}
+/* win sparkles */
+#confetti b{position:absolute;left:50%;top:26%;width:1.4rem;height:1.4rem;margin:-.7rem;opacity:0;will-change:transform,opacity;
+  clip-path:polygon(50% 0,63% 37%,100% 50%,63% 63%,50% 100%,37% 63%,0 50%,37% 37%)}
 </style>
 </head>
 <body>
@@ -380,7 +393,7 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
   // Region colour i always belongs to animal i (same order as assets/faces.webp).
   var COLORS = ['#16984a', '#7168d8', '#bf4a80', '#f2b91f', '#9c6238', '#6fdde4', '#2f7fe0', '#ee6a4c', '#a9d348'];
   var NAMES = ['green', 'purple', 'pink', 'yellow', 'brown', 'aqua', 'blue', 'orange', 'lime'];
-  var EMPTY = 0, MAYBE = 1, CROSS = 2, ANIMAL = 3;
+  var EMPTY = 0, MAYBE = 1, CROSS = 2, ANIMAL = 3, WRONG = 4;
   var HEARTS = 3, HINTS = 3, KEY = 'zoodoku.v1';
 
   /* ---------- saved progress ---------- */
@@ -428,13 +441,14 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
   function buzz(ms) { if (save.vibrate && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) {} }
 
   /* ---------- layout ---------- */
-  var rect = null;
+  var rect = null, banner = 70;
+  function setBanner(px) { banner = Math.max(0, +px || 0); document.documentElement.style.setProperty('--ad', banner + 'px'); layout(); }
   function layout() {
-    var full = window.innerWidth, h = window.innerHeight, w = Math.min(full, Math.round(h * .66)), app = $('app').style;
+    var ad = banner, full = window.innerWidth, h = window.innerHeight, w = Math.min(full, Math.round(h * .66)), app = $('app').style;
     app.left = app.right = (full - w) / 2 + 'px';
-    var s = Math.min(w / 390, h / 700), rem = 10 * s;
+    var s = Math.min(w / 390, (h - ad) / 700), rem = 10 * s;
     document.documentElement.style.fontSize = rem + 'px';
-    var side = Math.floor(Math.min(36.6 * rem, h - 33.5 * rem)), b = $('boardWrap');
+    var side = Math.floor(Math.min(36.6 * rem, h - ad - 33.5 * rem)), b = $('boardWrap');
     b.style.width = b.style.height = side + 'px';
     if (G) $('board').style.fontSize = side / G.n * .62 + 'px';
     // Tall phones: stretch the gate a little instead of cropping the pillars away.
@@ -459,7 +473,7 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
   function codeFor(level) { var L = DATA.levels; return level <= L.length ? L[level - 1] : DATA.pool[9][(level - L.length - 1) % DATA.pool[9].length]; }
 
   function load(code, old) {
-    drag = null;
+    drag = null; lastTap = null;
     var p = code.split('|'), n = Math.sqrt(p[0].length), i;
     G = { code: code, n: n, reg: p[0].split('').map(Number), sol: p[1].split('').map(Number), iq: p[2],
       marks: [], hearts: HEARTS, hints: HINTS, hist: [], busy: false, t0: Date.now(), skin: [] };
@@ -497,7 +511,7 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
   }
   function paint(i, anim) {
     var m = G.marks[i], c = cells[i];
-    c.className = ['', 'q', 'x', 'a'][m];
+    c.className = ['', 'q', 'x', 'a', 'w'][m];
     c.style.backgroundPosition = m === ANIMAL ? pos(G.skin[G.reg[i]]) : '';
     if (anim) { void c.offsetWidth; c.classList.add(anim); }
   }
@@ -521,19 +535,25 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
   function set(i, m, batch, anim) { if (G.marks[i] === m) return; batch.push([i, G.marks[i]]); G.marks[i] = m; paint(i, anim); }
   function commit(batch) { if (batch.length) { G.hist.push(batch); keep(); } }
 
-  function tapCell(i) {
-    var m = G.marks[i], batch = [];
-    if (m === ANIMAL) return;
-    if (m === CROSS) { set(i, EMPTY, batch); sfx('cross'); }
-    else if (m === EMPTY) { set(i, MAYBE, batch, 'pop'); sfx('mark'); }
-    else return tryPlace(i);
-    commit(batch); teach(i);
+  var DOUBLE_TAP = 320, lastTap = null; // ms
+  function tapCell(i, t) {
+    var m = G.marks[i], batch = [], last = lastTap;
+    lastTap = null;
+    if (m === ANIMAL || m === WRONG) return;
+    if (last && last.i === i && t - last.t <= DOUBLE_TAP) {
+      // take back what the first tap did, then try to place the animal
+      if (G.hist[G.hist.length - 1] === last.batch) { G.hist.pop(); G.marks[i] = last.prev; paint(i); }
+      return tryPlace(i);
+    }
+    if (m === EMPTY) { set(i, MAYBE, batch, 'pop'); sfx('mark'); }
+    else { set(i, m === MAYBE ? CROSS : EMPTY, batch); sfx('cross'); }
+    commit(batch); lastTap = { i: i, t: t, prev: m, batch: batch }; teach(i);
   }
   function tryPlace(i) {
     var n = G.n;
     if (G.sol[(i / n) | 0] === i % n) return put(i);
     var why = reason(i), batch = [];
-    set(i, CROSS, batch, 'bad'); commit(batch);
+    set(i, WRONG, batch, 'bad'); // not added to undo history
     G.hearts--; hud(); keep(); sfx('wrong'); buzz(120); tip(why);
     $('hearts').children[G.hearts].classList.add('hit');
     if (G.hearts <= 0) { G.ending = true; later(700, fail); } else teach();
@@ -577,10 +597,11 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
   function later(ms, fn) { G.busy = true; var t = token; setTimeout(function () { if (t === token) { G.busy = false; fn(); } }, ms); }
 
   function undo() {
-    settle();
-    var b = G.hist.pop();
-    if (!b) return tip('Nothing to undo.');
-    for (var i = b.length - 1; i >= 0; i--) { G.marks[b[i][0]] = b[i][1]; paint(b[i][0]); }
+    settle(); lastTap = null;
+    var b, i, changed = false;
+    while (!changed && (b = G.hist.pop()))
+      for (i = b.length - 1; i >= 0; i--) if (G.marks[b[i][0]] !== WRONG) { G.marks[b[i][0]] = b[i][1]; paint(b[i][0]); changed = true; }
+    if (!changed) return tip('Nothing to undo.');
     hud(); keep(); sfx('cross'); teach();
   }
   function next() { return E.logicSolve(G.n, G.reg, placed(), true).steps[0]; }
@@ -611,8 +632,8 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
     var c = count();
     if (c > 1) { save.taught = true; persist(); return tip('Tip: swipe over squares to cross them out.'); }
     var s = next(); if (!s) return;
-    var i = s.cell, q = G.marks[i] === MAYBE, side = 1 / G.n;
-    tip(q ? 'Tap it again to place the animal!' : 'Only one square fits here. Tap it to mark it.', true);
+    var i = s.cell, side = 1 / G.n;
+    tip('Only one square fits here. Double tap it!', true);
     h.style.left = (i % G.n + .45) * side * 100 + '%'; h.style.top = (((i / G.n) | 0) + .45) * side * 100 + '%';
     h.className = 'on';
   }
@@ -655,7 +676,7 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
   function end(e) {
     if (!drag || e.pointerId !== drag.id) return;
     var d = settle();
-    if (!d.on &&  e.type === 'pointerup' && !G.busy) tapCell(d.from);
+    if (!d.on &&  e.type === 'pointerup' && !G.busy) tapCell(d.from, e.timeStamp); else lastTap = null;
   }
   board.addEventListener('pointerup', end); board.addEventListener('pointercancel', end);
 
@@ -686,7 +707,7 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
   function how() {
     modal('How to play', function (b) {
       ['Put one animal in every color, every row and every column.', 'Animals can not touch, not even at the corners.',
-        'Tap a square for "?", tap again to place the animal. A wrong animal costs a heart.', 'Swipe over squares to cross them out.']
+        'Double tap a square quickly to place an animal. A wrong one costs a heart.', 'Single taps mark a square: "?", then a cross, then blank.', 'Swipe over squares to cross them out.']
         .forEach(function (t) { b.appendChild(el('p', 'how', t)); });
       b.appendChild(el('button', 'btn green wide', 'Got it', function () { sfx('click'); close(); }));
     });
@@ -701,6 +722,15 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
       if (p.animate) p.animate([{ transform: 'translate3d(0,0,0) rotate(0deg)' },
         { transform: 'translate3d(' + (Math.random() * 120 - 60) + 'px,' + fall + 'px,0) rotate(' + (Math.random() * 1400 - 700) + 'deg)' }],
         { duration: 2600, delay: Math.random() * 900, fill: 'forwards' });
+    }
+    for (i = 0; i < 24; i++) {
+      var q = document.createElement('b'), a = i / 12 * Math.PI * 2 + (i > 11 ? .26 : 0), d = (i > 11 ? 120 : 175) + Math.random() * 40;
+      q.style.background = i % 3 ? '#ffe566' : '#ffffff';
+      f.appendChild(q);
+      if (q.animate) q.animate([{ transform: 'translate3d(0,0,0) scale(.2)', opacity: 1 },
+        { transform: 'translate3d(' + Math.cos(a) * d + 'px,' + Math.sin(a) * d + 'px,0) scale(1.2) rotate(120deg)', opacity: 1, offset: .65 },
+        { transform: 'translate3d(' + Math.cos(a) * d * 1.15 + 'px,' + (Math.sin(a) * d * 1.15 + 30) + 'px,0) scale(0) rotate(180deg)', opacity: 0 }],
+        { duration: 1100, delay: (i > 11 ? 650 : 150) + Math.random() * 80, easing: 'ease-out' });
     }
     box.appendChild(f);
     var t = token; setTimeout(function () { if (t === token) $('confetti').textContent = ''; }, 3800);
@@ -733,6 +763,7 @@ var ZOO_LEVELS={"levels":["3331233322304220002200022|30241|6.25","22330223334233
 
   /* ---------- API for Unity: webView.EvaluateJavaScript("ZooDoku.pause()", null) ---------- */
   window.ZooDoku = {
+    setBanner: setBanner, // banner height in dp; 0 when there is no ad
     pause: function () { sleep(true); }, resume: function () { sleep(false); },
     mute: function (on) { muted = !!on; },
     addHints: function (n) { if (G && !G.done && !G.over) { G.hints += n | 0; hud(); keep(); } },
