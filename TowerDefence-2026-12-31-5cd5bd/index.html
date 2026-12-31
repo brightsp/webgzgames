@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Bug Defense: Garden Guardians</title>
+<meta name="claude:search" content="A playable cartoon garden tower defense game for phones and desktop, played in landscape. Plant pea shooters, sunflowers, ice flowers and chomper plants on stone rings to stop ants, caterpillars, beetles and an Ant Queen boss over 8 waves. Includes a movable hero with a leaf storm ability, upgrades, stars and coins.">
+<meta name="theme-color" content="#1d4a1c">
+<link rel="icon" href="assets/ui/ic_heart.webp">
+<link rel="stylesheet" href="css/game.css">
+</head>
+<body>
+<div id="stage"><canvas id="view" aria-label="Garden battlefield"></canvas><div id="ui"></div></div>
+<div id="rotate"><div class="phone"></div><p>Turn your phone sideways to play</p></div>
+<script src="js/data/towers.js"></script>
+<script src="js/data/enemies.js"></script>
+<script src="js/data/waves.js"></script>
+<script src="js/data/hero.js"></script>
+<script src="js/data/path.js"></script>
+<script src="js/data/level1.js"></script>
+<script src="js/data/manifest.js"></script>
+<script src="js/core/EventBus.js"></script>
+<script src="js/core/ObjectPool.js"></script>
+<script src="js/core/Animator.js"></script>
+<script src="js/core/AssetLoader.js"></script>
+<script src="js/core/AudioManager.js"></script>
+<script src="js/systems/EnemyPathFollower.js"></script>
+<script src="js/systems/Economy.js"></script>
+<script src="js/systems/Enemies.js"></script>
+<script src="js/systems/WaveManager.js"></script>
+<script src="js/systems/Towers.js"></script>
+<script src="js/systems/Projectiles.js"></script>
+<script src="js/systems/Hero.js"></script>
+<script src="js/systems/RewardedAdManager.js"></script>
+<script src="js/GameManager.js"></script>
+<script src="js/core/Vfx.js"></script>
+<script src="js/core/Renderer.js"></script>
+<script src="js/ui/dom.js"></script>
+<script src="js/ui/Hud.js"></script>
+<script src="js/ui/Popups.js"></script>
+<script src="js/ui/Screens.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

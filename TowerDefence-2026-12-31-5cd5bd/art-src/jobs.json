@@ -1,0 +1,143 @@
+[
+ {
+  "name": "ant",
+  "prompt": "Character: Tiny Ant, a cute mischievous small reddish-brown ant facing RIGHT, big head with large white eyes, two antennae, three body segments, six little legs with clear leg poses. Row 1 (walk): 4-frame walk cycle with clearly different leg positions. Row 2 (hit): flinch back with eyes shut, squashed, wobble, recover. Row 3 (death): knocked up in shock, falling on its back, on its back with legs up and swirly eyes, flattened lying with legs curled. Image 2 is a rough draft of this exact sheet: keep its character concept, cell layout, poses and facing, but repaint everything at full quality in the glossy painterly style of Image 1.",
+  "grid": [
+   4,
+   3
+  ],
+  "refs": [
+   "art-src/ref.png",
+   "art-src/dev/ant.png"
+  ]
+ },
+ {
+  "name": "hero",
+  "prompt": "Character: Leaf Knight, a cute chibi green leaf-themed garden guardian facing RIGHT: round friendly brave face, helmet made of folded green leaves with a sprout on top, leaf cape, small round wooden shield, a sword shaped like a long green leaf. Row 1 (idle): 4-frame breathing loop with one blink. Row 2 (run): 4-frame run cycle with clearly different leg positions. Row 3 (sword attack): wind-up, slash, follow-through, recover. Row 4: hurt flinch, knocked out sitting with swirly eyes, crouch charging power, triumphant spin with sword raised high. Image 2 is a rough draft of this exact sheet: keep its character concept, cell layout, poses and facing, but repaint everything at full quality in the glossy painterly style of Image 1.",
+  "grid": [
+   4,
+   4
+  ],
+  "refs": [
+   "art-src/ref.png",
+   "art-src/dev/hero.png"
+  ]
+ },
+ {
+  "name": "queen",
+  "prompt": "Character: Ant Queen, the big boss: a large regal plum-red queen ant facing RIGHT, golden crown with gems, purple royal cape collar, huge striped glossy abdomen, haughty furious eyes with lashes, small translucent wings, six strong legs. Row 1 (walk): 4-frame heavy walk cycle. Row 2 (roar and summon): inhale, rearing up, screaming with mouth wide open and front legs raised, settling. Row 3 (hit): flinch, squashed, wobble, recover. Row 4 (defeat): shocked with crown flying off, toppling, on her back with legs up and swirly eyes, collapsed flat with crown beside her. Image 2 is a rough draft of this exact sheet: keep its character concept, cell layout, poses and facing, but repaint everything at full quality in the glossy painterly style of Image 1.",
+  "grid": [
+   4,
+   4
+  ],
+  "refs": [
+   "art-src/ref.png",
+   "art-src/dev/queen.png"
+  ]
+ },
+ {
+  "name": "redant",
+  "prompt": "Character: Red Ant, a FAST aggressive bright scarlet ant facing RIGHT, sleek slender streamlined body leaning forward, angry slanted eyes, swept-back antennae, a tiny yellow lightning-shaped marking on its back, long running legs. Row 1 (run): 4-frame run cycle with clearly different wide leg strides. Row 2 (hit): flinch back with eyes shut, squashed, wobble, recover. Row 3 (death): knocked up in shock, falling on its back, on its back with legs up and swirly eyes, flattened lying with legs curled. Image 2 is a rough draft of this exact sheet: keep its character concept, cell layout, poses and facing, but repaint everything at full quality in the glossy painterly style of Image 1.",
+  "grid": [
+   4,
+   3
+  ],
+  "refs": [
+   "art-src/ref.png",
+   "art-src/dev/redant.png"
+  ]
+ },
+ {
+  "name": "beetle",
+  "prompt": "Character: Armored Beetle, a heavy tough beetle facing RIGHT, dark navy-blue very glossy domed armour shell with thick plates, one curved horn, frowning eyes, six stout legs. Row 1 (walk): 4-frame heavy walk cycle with clearly different leg positions. Row 2 (hit): head tucked under shell with eyes shut, pushed back, wobble, recover. Row 3 (death): shocked with shell cracked, tipping over, on its back with legs up and swirly eyes, collapsed flat with cracked shell. Image 2 is a rough draft of this exact sheet: keep its character concept, cell layout, poses and facing, but repaint everything at full quality in the glossy painterly style of Image 1.",
+  "grid": [
+   4,
+   3
+  ],
+  "refs": [
+   "art-src/ref.png",
+   "art-src/dev/beetle.png"
+  ]
+ },
+ {
+  "name": "cater",
+  "prompt": "Character: Caterpillar, a chubby grumpy green segmented caterpillar facing RIGHT, five round glossy segments with lighter bellies and yellow spots, tiny orange feet, big eyes, two orange antenna knobs. Row 1 (crawl): 4-frame inchworm cycle, body stretched, middle arching, fully arched, unarching. Row 2 (hit): flinch with eyes shut, squashed, wobble, recover. Row 3 (death): shocked rearing up, tipping over, on its back with feet up and swirly eyes, deflated flat. Image 2 is a rough draft of this exact sheet: keep its character concept, cell layout, poses and facing, but repaint everything at full quality in the glossy painterly style of Image 1.",
+  "grid": [
+   4,
+   3
+  ],
+  "refs": [
+   "art-src/ref.png",
+   "art-src/dev/cater.png"
+  ]
+ },
+ {
+  "name": "heart",
+  "prompt": "Two separate objects side by side with a wide gap, same size, same design, genuinely transparent background with real alpha, no cast shadow: the magical Garden Heart. LEFT: a big glowing glossy pink-magenta heart-shaped crystal flower bud with a kind smiling face, cradled by golden vines and leaves on a small round stone pedestal with flowers. RIGHT: the same Garden Heart damaged: dull, cracked, sad crying face, drooping withered leaves, chipped pedestal.",
+  "refs": [
+   "art-src/ref.png"
+  ]
+ },
+ {
+  "name": "tunnel",
+  "prompt": "One single object, centred, genuinely transparent background with real alpha, no cast shadow: a hollow tree stump tunnel entrance facing RIGHT, three-quarter view, chunky glossy cartoon bark, round dark opening large enough for bugs on its right-hand side, moss, roots, little mushrooms, leaves on top.",
+  "refs": [
+   "art-src/ref.png"
+  ]
+ },
+ {
+  "name": "pea2",
+  "prompt": "Image 2 is the existing sprite sheet of this character at level 1. Draw its EVOLVED, more powerful version in the very same sheet layout, same poses in the same cells, same facing, same species and face. Visual upgrade: slightly bigger head, a gold ring around the mouth, spiky leaf crest, deeper emerald tones, small armour of pea-pod plates.",
+  "grid": [
+   4,
+   3
+  ],
+  "refs": [
+   "art-src/ref.png",
+   "art-src/raw/pea1.png"
+  ]
+ },
+ {
+  "name": "sun2",
+  "prompt": "Image 2 is the existing sprite sheet of this character at level 1. Draw its EVOLVED, more powerful version in the very same sheet layout, same poses in the same cells, same facing, same species and face. Visual upgrade: a third layer of radiant orange-tipped petals like flames, a small golden sun crown, golden leaf edges.",
+  "grid": [
+   4,
+   3
+  ],
+  "refs": [
+   "art-src/ref.png",
+   "art-src/raw/sun1.png"
+  ]
+ },
+ {
+  "name": "ice2",
+  "prompt": "Image 2 is the existing sprite sheet of this character at level 1. Draw its EVOLVED, more powerful version in the very same sheet layout, same poses in the same cells, same facing, same species and face. Visual upgrade: taller sharp crystal petals, a crown of ice spikes, brighter glowing core, frost-rimmed leaves.",
+  "grid": [
+   4,
+   3
+  ],
+  "refs": [
+   "art-src/ref.png",
+   "art-src/raw/ice1.png"
+  ]
+ },
+ {
+  "name": "chomp2",
+  "prompt": "Image 2 is the existing sprite sheet of this character at level 1. Draw its EVOLVED, more powerful version in the very same sheet layout, same poses in the same cells, same facing, same species and face. Visual upgrade: larger jaw with longer teeth, magenta spikes along the head, gold spiked collar, deeper violet.",
+  "grid": [
+   4,
+   3
+  ],
+  "refs": [
+   "art-src/ref.png",
+   "art-src/raw/chomp1.png"
+  ]
+ },
+ {
+  "name": "platform",
+  "prompt": "Two separate objects side by side with a wide gap, genuinely transparent background with real alpha, no cast shadow, seen from a high three-quarter top-down camera: LEFT, an empty round tower platform: a low ring of chunky rounded grey stones around a flat mossy grass centre. RIGHT, the same platform upgraded: same size and shape, stones trimmed with polished gold and small green gems.",
+  "refs": [
+   "art-src/ref.png"
+  ]
+ }
+]
